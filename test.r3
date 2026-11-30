@@ -554,8 +554,8 @@ group "Loading sounds"
 ]
 --test-- "sound/source keeps the full path" [
 	all [
-		string? sound/source
-		%zblunk_02.wav = to file! last split to file! sound/source #"/"
+		file? sound/source
+		%zblunk_02.wav = second split-path sound/source
 	]
 ]
 --test-- "loading a missing file is refused" [error? try [audio/load %assets/no-such-file.wav]]
@@ -645,7 +645,7 @@ data: read %assets/zblunk_02.wav
 	attenuation    [word! none!]
 	positioning    [word!]
 	outputs     [integer!]
-	source      [string! handle! none!]
+	source      [string! file! handle! none!]
 ]
 --test-- "sound attenuation defaults" [
 	all [

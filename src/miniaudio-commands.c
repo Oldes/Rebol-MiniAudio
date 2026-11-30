@@ -94,7 +94,7 @@ static ma_result sound_init_from_arg(RXIARG *file, REBSER **out_ser, ma_uint32 f
 	// Convert Rebol file to a full local path (wide chars)
 	ser = RL_TO_LOCAL_PATH(file, 1, 0);
 	if (!ser) return MA_INVALID_FILE;
-	*out_ser = ser;
+	*out_ser = RL_TO_REBOL_PATH(SERIES_DATA(ser), SERIES_TAIL(ser), 1); // back to UTF-8
 	return ma_sound_init_from_file_w(pEngine->engine, (const wchar_t*)SERIES_DATA(ser), 0, pGroup, NULL, pSound);
 #endif
 	// Posix version... the local path is requested as UTF-8 directly.
@@ -103,6 +103,7 @@ static ma_result sound_init_from_arg(RXIARG *file, REBSER **out_ser, ma_uint32 f
 	*out_ser = ser;
 	return ma_sound_init_from_file(pEngine->engine, (const char*)SERIES_DATA(ser), 0, pGroup, NULL, pSound);
 }
+
 
 // Builds the resource manager name under which a binary is registered.
 // Derived from the series pointer and index, so loading the same binary
@@ -1503,7 +1504,7 @@ COMMAND cmd_miniaudio_play(RXIFRM *frm, void *ctx) {
 		hob->series = RL_MAKE_BLOCK(1);
 		RXA_SERIES(frm, 1) = ser;
 		RXA_INDEX(frm, 1) = 0;
-		RL_SET_VALUE(hob->series, 0, RXA_ARG(frm, 1), RXT_STRING);
+		RL_SET_VALUE(hob->series, 0, RXA_ARG(frm, 1), RXT_FILE);
 
 	} else if (ARG_Is_MASound(1)) {
 		sound = ARG_MASound(1);
@@ -1809,7 +1810,7 @@ COMMAND cmd_miniaudio_load(RXIFRM *frm, void *ctx) {
 		hob->series = RL_MAKE_BLOCK(1);
 		RXA_SERIES(frm, 1) = ser;
 		RXA_INDEX(frm, 1) = 0;
-		RL_SET_VALUE(hob->series, 0, RXA_ARG(frm, 1), RXT_STRING);
+		RL_SET_VALUE(hob->series, 0, RXA_ARG(frm, 1), RXT_FILE);
 	}
 
 	RXA_HANDLE(frm, 1)       = hob;
