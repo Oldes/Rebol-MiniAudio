@@ -182,7 +182,7 @@ int Common_mold(REBHOB *hob, REBSER *str) {
 	int len;
 	if (!str) return 0;
 	SERIES_TAIL(str) = 0;
-	APPEND_STRING(str, "0#%lx", (unsigned long)(uintptr_t)hob->data);
+	APPEND_STRING(str, "0#%lx", (unsigned long)(uintptr_t)HOB_DATA(hob));
 	return len;
 }
 
@@ -195,11 +195,11 @@ int MAEngine_free(void* hndl) {
 
 	if (!hndl) return 0;
 	hob = (REBHOB *)hndl;
-	context = (MAContext*)hob->data;
+	context = (MAContext*)HOB_DATA(hob);
 	if (!context || !context->engine || !context->device) return 0;
 	ma_device_stop(context->device);
 
-	debug_print("release engine: %p is referenced: %i\n", hob->data, IS_MARK_HOB(hob) != 0);
+	debug_print("release engine: %p is referenced: %i\n", HOB_DATA(hob), IS_MARK_HOB(hob) != 0);
 	UNMARK_HOB(hob);
 	blk = hob->series;
 	if (blk) {
@@ -233,10 +233,10 @@ int MAListener_free(void* hndl) {
 // Resolves the engine behind a listener handle, or NULL if the engine has
 // already been released.
 static ma_engine* listener_engine(REBHOB *hob) {
-	MAListener *listener = (MAListener*)hob->data;
+	MAListener *listener = (MAListener*)HOB_DATA(hob);
 	MAContext  *context;
 	if (!listener->engine || !IS_USED_HOB(listener->engine)) return NULL;
-	context = (MAContext*)listener->engine->data;
+	context = (MAContext*)HOB_DATA(listener->engine);
 	return context ? context->engine : NULL;
 }
 
@@ -245,14 +245,14 @@ REBHOB* MAListener_make(REBHOB *engine_hob, ma_uint32 index) {
 	REBHOB *hob = RL_MAKE_HANDLE_CONTEXT(Handle_MAListener);
 	MAListener *listener;
 	if (!hob) return NULL;
-	listener = (MAListener*)hob->data;
+	listener = (MAListener*)HOB_DATA(hob);
 	listener->engine = engine_hob;
 	listener->index  = index;
 	return hob;
 }
 
 int MAListener_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	MAListener *listener = (MAListener*)hob->data;
+	MAListener *listener = (MAListener*)HOB_DATA(hob);
 	ma_engine  *engine = listener_engine(hob);
 	ma_vec3f    pos;
 	if (!engine) return PE_BAD_SELECT; // the engine is gone
@@ -289,7 +289,7 @@ int MAListener_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 }
 
 int MAListener_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	MAListener *listener = (MAListener*)hob->data;
+	MAListener *listener = (MAListener*)HOB_DATA(hob);
 	ma_engine  *engine = listener_engine(hob);
 	ma_vec3f    pos;
 	if (!engine) return PE_BAD_SET;
@@ -345,7 +345,7 @@ int MAStream_free(void* hndl) {
 }
 
 int MAStream_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_pcm_rb *rb = (ma_pcm_rb*)hob->data;
+	ma_pcm_rb *rb = (ma_pcm_rb*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 
 	switch (word) {
@@ -386,7 +386,7 @@ int MAStream_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 }
 
 int MAStream_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_pcm_rb *rb = (ma_pcm_rb*)hob->data;
+	ma_pcm_rb *rb = (ma_pcm_rb*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 
 	switch (word) {
@@ -424,7 +424,7 @@ static ma_format vector_sample_format(REBCNT info) {
 
 int MABuffer_free(void* hndl) {
 	REBHOB *hob = (REBHOB*)hndl;
-	ma_audio_buffer_uninit((ma_audio_buffer*)hob->data);
+	ma_audio_buffer_uninit((ma_audio_buffer*)HOB_DATA(hob));
 	if (hob->series) {
 		RESET_SERIES(hob->series);
 		hob->series = NULL;
@@ -433,7 +433,7 @@ int MABuffer_free(void* hndl) {
 }
 
 int MABuffer_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_audio_buffer *buffer = (ma_audio_buffer*)hob->data;
+	ma_audio_buffer *buffer = (ma_audio_buffer*)HOB_DATA(hob);
 	ma_uint64 cursor;
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 
@@ -476,7 +476,7 @@ int MABuffer_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 }
 
 int MABuffer_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_audio_buffer *buffer = (ma_audio_buffer*)hob->data;
+	ma_audio_buffer *buffer = (ma_audio_buffer*)HOB_DATA(hob);
 	ma_uint64 frame;
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 
@@ -497,7 +497,7 @@ int MABuffer_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 }
 
 int MAEngine_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	MAContext* context = (MAContext*)hob->data;
+	MAContext* context = (MAContext*)HOB_DATA(hob);
 	ma_engine* engine = context->engine;
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	switch (word) {
@@ -564,7 +564,7 @@ int MAEngine_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 	return PE_USE;
 }
 int MAEngine_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	MAContext* context = (MAContext*)hob->data;
+	MAContext* context = (MAContext*)HOB_DATA(hob);
 	ma_engine* engine = context->engine;
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	switch (word) {
@@ -606,9 +606,9 @@ int MASound_free(void* hndl) {
 	REBHOB *hob;
 	if (!hndl) return 0;
 	hob = (REBHOB *)hndl;
-	debug_print("release sound: %p is referenced: %i\n", hob->data, IS_MARK_HOB(hob) != 0);
+	debug_print("release sound: %p is referenced: %i\n", HOB_DATA(hob), IS_MARK_HOB(hob) != 0);
 
-	ma_sound *sound = (ma_sound*)hob->data;
+	ma_sound *sound = (ma_sound*)HOB_DATA(hob);
 
 	// Don't release it, if not referenced but still playing...
 	if(!IS_MARK_HOB(hob) && ma_sound_is_playing(sound)) {
@@ -635,7 +635,7 @@ int MASound_free(void* hndl) {
 	return 0;
 }
 int MASound_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_sound* sound = (ma_sound*)hob->data;
+	ma_sound* sound = (ma_sound*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	ma_uint64 frames;
 	ma_uint32 sampleRate;
@@ -801,7 +801,7 @@ int MASound_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 	return PE_USE;
 }
 int MASound_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_sound* sound = (ma_sound*)hob->data;
+	ma_sound* sound = (ma_sound*)HOB_DATA(hob);
 	ma_engine* engine;
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	ma_uint64 frames;
@@ -954,9 +954,9 @@ int MASound_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 		) return PE_BAD_SET_TYPE;
 		
 		if (arg->handle.type == Handle_MADelay) {
-			node = (ma_node*)arg->handle.hob->data;
+			node = (ma_node*)HOB_DATA(arg->handle.hob);
 		} else {
-			engine = (ma_engine*)arg->handle.hob->data;
+			engine = (ma_engine*)HOB_DATA(arg->handle.hob);
 			node = ma_node_graph_get_endpoint(&engine->nodeGraph);
 		}
 		r = ma_node_attach_output_bus(sound, 0, node, 0);
@@ -974,9 +974,9 @@ int MAGroup_free(void* hndl) {
 	REBHOB *hob;
 	if (!hndl) return 0;
 	hob = (REBHOB *)hndl;
-	debug_print("release sound group: %p is referenced: %i\n", hob->data, IS_MARK_HOB(hob) != 0);
+	debug_print("release sound group: %p is referenced: %i\n", HOB_DATA(hob), IS_MARK_HOB(hob) != 0);
 
-	ma_sound_group *group = (ma_sound_group*)hob->data;
+	ma_sound_group *group = (ma_sound_group*)HOB_DATA(hob);
 
 	// Don't release it, if not referenced but still playing...
 	if(!IS_MARK_HOB(hob) && ma_sound_group_is_playing(group)) {
@@ -994,7 +994,7 @@ int MAGroup_free(void* hndl) {
 	return 0;
 }
 int MAGroup_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_sound_group* group = (ma_sound_group*)hob->data;
+	ma_sound_group* group = (ma_sound_group*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	ma_uint64 frames;
 	ma_uint32 sampleRate;
@@ -1090,7 +1090,7 @@ int MAGroup_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 	return PE_USE;
 }
 int MAGroup_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_sound_group* group = (ma_sound_group*)hob->data;
+	ma_sound_group* group = (ma_sound_group*)HOB_DATA(hob);
 	ma_engine* engine;
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	ma_uint64 frames;
@@ -1181,9 +1181,9 @@ int MAGroup_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 		) return PE_BAD_SET_TYPE;
 		
 		if (arg->handle.type == Handle_MADelay) {
-			node = (ma_node*)arg->handle.hob->data;
+			node = (ma_node*)HOB_DATA(arg->handle.hob);
 		} else {
-			engine = (ma_engine*)arg->handle.hob->data;
+			engine = (ma_engine*)HOB_DATA(arg->handle.hob);
 			node = ma_node_graph_get_endpoint(&engine->nodeGraph);
 		}
 		r = ma_node_attach_output_bus(group, 0, node, 0);
@@ -1205,7 +1205,7 @@ int MANoise_free(void* hndl) {
 	return 0;
 }
 int MANoise_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_noise* noise = (ma_noise*)hob->data;
+	ma_noise* noise = (ma_noise*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	switch (word) {
 	case W_MINIAUDIO_ARG_AMPLITUDE:
@@ -1226,7 +1226,7 @@ int MANoise_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 	return PE_USE;
 }
 int MANoise_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_noise* noise = (ma_noise*)hob->data;
+	ma_noise* noise = (ma_noise*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	switch (word) {
 	case W_MINIAUDIO_ARG_AMPLITUDE:
@@ -1248,7 +1248,7 @@ int MAWaveform_free(void* hndl) {
 	return 0;
 }
 int MAWaveform_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_waveform* waveform = (ma_waveform*)hob->data;
+	ma_waveform* waveform = (ma_waveform*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	//printf("MAWaveform_get_path word: %u\n", word);
 	switch (word) {
@@ -1275,7 +1275,7 @@ int MAWaveform_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 	return PE_USE;
 }
 int MAWaveform_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_waveform* waveform = (ma_waveform*)hob->data;
+	ma_waveform* waveform = (ma_waveform*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	switch (word) {
 	case W_MINIAUDIO_ARG_AMPLITUDE:
@@ -1301,7 +1301,7 @@ int MADelay_free(void* hndl) {
 	return 0;
 }
 int MADelay_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_delay_node* node = (ma_delay_node*)hob->data;
+	ma_delay_node* node = (ma_delay_node*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	switch (word) {
 	case W_MINIAUDIO_ARG_DELAY:
@@ -1326,7 +1326,7 @@ int MADelay_get_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
 	return PE_USE;
 }
 int MADelay_set_path(REBHOB *hob, REBCNT word, REBCNT *type, RXIARG *arg) {
-	ma_delay_node* node = (ma_delay_node*)hob->data;
+	ma_delay_node* node = (ma_delay_node*)HOB_DATA(hob);
 	word = RL_FIND_WORD(Miniaudio_arg_words, word);
 	switch (word) {
 	case W_MINIAUDIO_ARG_DECAY:
@@ -1428,7 +1428,7 @@ COMMAND cmd_miniaudio_init_playback(RXIFRM *frm, void *ctx) {
 
 	hob = RL_MAKE_HANDLE_CONTEXT(Handle_MAEngine);
 	if (hob == NULL) return RXR_NONE;
-	context = (MAContext*)hob->data;
+	context = (MAContext*)HOB_DATA(hob);
 	context->engine = malloc(sizeof(ma_engine));
 	context->device = malloc(sizeof(ma_device));
 
@@ -1493,7 +1493,7 @@ COMMAND cmd_miniaudio_play(RXIFRM *frm, void *ctx) {
 	if (RXA_TYPE(frm, 1) == RXT_FILE) {
 		hob = RL_MAKE_HANDLE_CONTEXT(Handle_MASound);
 		if (hob == NULL) return RXR_NONE;
-		sound = (ma_sound*)hob->data;
+		sound = (ma_sound*)HOB_DATA(hob);
 
 		if (RXA_REF(frm, 2)) flags |= MA_SOUND_FLAG_STREAM;
 		if (MA_SUCCESS != sound_init_from_arg(&RXA_ARG(frm, 1), &ser, flags, group, NULL, sound))
@@ -1512,7 +1512,7 @@ COMMAND cmd_miniaudio_play(RXIFRM *frm, void *ctx) {
 
 		hob = RL_MAKE_HANDLE_CONTEXT(Handle_MASound);
 		if (hob == NULL) return RXR_NONE;
-		sound = (ma_sound*)hob->data;
+		sound = (ma_sound*)HOB_DATA(hob);
 		if (MA_SUCCESS != ma_sound_init_from_data_source(pEngine->engine, source, 0, group, sound))
 			RETURN_ERROR("Failed to initialize the sound from a data source.");
 
@@ -1793,7 +1793,7 @@ COMMAND cmd_miniaudio_load(RXIFRM *frm, void *ctx) {
 
 	hob = RL_MAKE_HANDLE_CONTEXT(Handle_MASound);
 	if (hob == NULL) return RXR_NONE;
-	sound = (ma_sound*)hob->data;
+	sound = (ma_sound*)HOB_DATA(hob);
 
 	if (RXA_TYPE(frm, 1) == RXT_BINARY) {
 		result = sound_init_from_binary(&RXA_ARG(frm, 1), 0, group, sound);
@@ -1834,7 +1834,7 @@ COMMAND cmd_miniaudio_make_noise_node(RXIFRM *frm, void *ctx) {
 	ma_noise *noise;
 	REBHOB* hob = RL_MAKE_HANDLE_CONTEXT(Handle_MANoise);
 	if (hob == NULL) return RXR_NONE;
-	noise = (ma_noise*)hob->data;
+	noise = (ma_noise*)HOB_DATA(hob);
 
 	REBCNT format = ARG_Int32(6);
 	if (!format || format >= ma_format_count) format = ma_format_s16;
@@ -1865,7 +1865,7 @@ COMMAND cmd_miniaudio_make_waveform_node(RXIFRM *frm, void *ctx) {
 
 	REBHOB* hob = RL_MAKE_HANDLE_CONTEXT(Handle_MAWaveform);
 	if (hob == NULL) return RXR_NONE;
-	waveform = (ma_waveform*)hob->data;	
+	waveform = (ma_waveform*)HOB_DATA(hob);	
 
 	REBCNT format = ARG_Int32(5);
 	if (!format || format >= ma_format_count) format = ma_format_s16;
@@ -1901,7 +1901,7 @@ COMMAND cmd_miniaudio_make_delay_node(RXIFRM *frm, void *ctx) {
 
 	REBHOB* hob = RL_MAKE_HANDLE_CONTEXT(Handle_MADelay);
 	if (hob == NULL) return RXR_NONE;
-	delay = (ma_delay_node*)hob->data;
+	delay = (ma_delay_node*)HOB_DATA(hob);
 
 	channels   = ma_engine_get_channels(pEngine->engine);
 	sampleRate = ma_engine_get_sample_rate(pEngine->engine);
@@ -2007,7 +2007,7 @@ COMMAND cmd_miniaudio_make_buffer_node(RXIFRM *frm, void *ctx) {
 
 	hob = RL_MAKE_HANDLE_CONTEXT(Handle_MABuffer);
 	if (hob == NULL) return RXR_NONE;
-	buffer = (ma_audio_buffer*)hob->data;
+	buffer = (ma_audio_buffer*)HOB_DATA(hob);
 
 	config = ma_audio_buffer_config_init(format, channels, frames, data, NULL);
 	// NOTE: ma_audio_buffer_config_init does NOT take the sample rate, even
@@ -2067,7 +2067,7 @@ COMMAND cmd_miniaudio_make_stream_node(RXIFRM *frm, void *ctx) {
 
 	hob = RL_MAKE_HANDLE_CONTEXT(Handle_MAStream);
 	if (hob == NULL) return RXR_NONE;
-	rb = (ma_pcm_rb*)hob->data;
+	rb = (ma_pcm_rb*)HOB_DATA(hob);
 
 	if (MA_SUCCESS != ma_pcm_rb_init(format, channels, (ma_uint32)frames, NULL, NULL, rb))
 		RETURN_ERROR("Failed to initialize the stream buffer.");
@@ -2146,7 +2146,7 @@ COMMAND cmd_miniaudio_make_group_node(RXIFRM *frm, void *ctx) {
 
 	REBHOB* hob = RL_MAKE_HANDLE_CONTEXT(Handle_MAGroup);
 	if (hob == NULL) return RXR_NONE;
-	group = (ma_sound_group*)hob->data;
+	group = (ma_sound_group*)HOB_DATA(hob);
 
 	if (MA_SUCCESS != ma_sound_group_init(pEngine->engine, 0, NULL, group))
 		RETURN_ERROR("Failed to initialize the sound group.");
